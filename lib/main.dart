@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:todo_app_cubit/controllers/bloc/task_bloc.dart';
+import 'package:todo_app_cubit/controllers/cubit/product_cubit.dart';
 
 void main() {
   runApp(const MyApp());
@@ -24,59 +24,74 @@ class MyHomePage extends StatelessWidget {
   MyHomePage({super.key, required this.title});
 
   final String title;
-  final TextEditingController _controller = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(title),
-      ),
-      body: BlocProvider(
-        create: (BuildContext context) => TaskBloc(),
-        child: BlocBuilder<TaskBloc, TaskState>(
+    return BlocProvider(
+      create: (context) => ProductCubit()..getProductData(),
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+          title: Text(title),
+        ),
+        body: BlocBuilder<ProductCubit, ProductState>(
           builder: (context, state) {
-            final controller = context.read<TaskBloc>();
-            return Column(
-              children: [
-                TextField(
-                  controller: _controller,
-                  decoration: InputDecoration(hintText: "Enter a Task"),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (_controller.text.isEmpty) return;
-                    controller.add(AddTaskEvent(_controller.text));
-                    _controller.clear();
-                  },
-                  child: Text("Add Task"),
-                ),
-                Expanded(
-                  child: ListView.builder(
-                    itemCount: state.tasks.length,
-                    itemBuilder: (BuildContext context, int index) {
-                      final task = state.tasks[index];
-                      return ListTile(
-                        title: Text(task.title),
-                        leading: Checkbox(
-                          value: task.isCompleted,
-                          onChanged: (value) {
-                            controller.add(ToggleTaskEvent(task.id));
-                          },
-                        ),
-                        trailing: IconButton(
-                          onPressed: () {
-                            controller.add(RemoveTaskEvent(task.id));
-                          },
-                          icon: Icon(Icons.delete),
-                        ),
-                      );
-                    },
+            switch (state) {
+              case ProductLoading():
+                return Center(child: CircularProgressIndicator());
+              case ProductsLoaded():
+                return GridView.builder(
+                  padding: const EdgeInsets.all(10),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: 0.7,
                   ),
-                ),
-              ],
-            );
+                  itemCount: state.products.length,
+                  itemBuilder: (context, index) {
+                    final product = state.products[index];
+                    return Card(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      elevation: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: Image.network(
+                              product.image ?? "",
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Text(
+                              product.name ?? "",
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Text(
+                            "\$${product.priceCents}",
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.green,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              case ProductsError():
+                return Center(child: Text(state.error));
+            }
           },
         ),
       ),
