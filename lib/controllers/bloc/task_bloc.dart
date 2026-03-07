@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:equatable/equatable.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:hydrated_bloc/hydrated_bloc.dart';
 import 'package:meta/meta.dart';
 import 'package:uuid/uuid.dart';
 
@@ -10,7 +10,7 @@ import '../../model/task_model.dart';
 part 'task_event.dart';
 part 'task_state.dart';
 
-class TaskBloc extends Bloc<TaskEvent, TaskState> {
+class TaskBloc extends HydratedBloc<TaskEvent, TaskState> {
   TaskBloc() : super(TaskInitial()) {
     on<AddTaskEvent>(_addTask);
     on<RemoveTaskEvent>(_removeTask);
@@ -41,5 +41,19 @@ class TaskBloc extends Bloc<TaskEvent, TaskState> {
       isCompleted: false,
     );
     emit(TaskUpdated(List.from(state.tasks)..add(taskModel)));
+  }
+
+  @override
+  TaskState? fromJson(Map<String, dynamic> json) {
+    return TaskUpdated(
+      (json["todo-list"] as List<dynamic>)
+          .map((task) => TaskModel.fromJson(task))
+          .toList(),
+    );
+  }
+
+  @override
+  Map<String, dynamic>? toJson(TaskState state) {
+    return {"todo-list": state.tasks.map((task) => task.toJson()).toList()};
   }
 }

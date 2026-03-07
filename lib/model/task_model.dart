@@ -21,4 +21,16 @@ class TaskModel extends Equatable {
       isCompleted: isCompleted ?? this.isCompleted,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {'title': title, 'isCompleted': isCompleted, 'id': id};
+  }
+
+  factory TaskModel.fromJson(Map<String, dynamic> map) {
+    return TaskModel(
+      title: map['title'] as String,
+      isCompleted: map['isCompleted'] as bool,
+      id: map['id'] as String,
+    );
+  }
 }
